@@ -27,7 +27,7 @@ const SAMPLE_XML = `<?xml version="1.0"?>
 function runCli(args, env) {
   return new Promise((res) => {
     const p = spawn(process.execPath, [CLI, ...args], {
-      env: { ...process.env, ...env },
+      env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('WECHAT_'))), ...env },
     });
     let stdout = '', stderr = '';
     p.stdout.on('data', (c) => (stdout += c));
@@ -38,7 +38,7 @@ function runCli(args, env) {
 
 test('CLI --dry-run --no-llm --pick 1 退出码 0', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const port = rss.address().port;
   const dir = mkdtempSync(join(tmpdir(), 'wd-cli-'));
   try {

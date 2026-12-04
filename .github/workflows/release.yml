@@ -1,0 +1,32 @@
+name: Validate and pack local bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: npm run pack:check
+      - name: Create local tarball
+        run: npm pack ./dist --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wechat-digest-local-bundle
+          path: ${{ runner.temp }}/dsh-wechat-digest-*.tgz
+          if-no-files-found: error

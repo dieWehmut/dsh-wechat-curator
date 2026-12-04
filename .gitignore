@@ -5,6 +5,12 @@ node_modules/
 # Generated files
 dist/
 coverage/
+*.tgz
+reports/
+*report*.txt
+
+# Local environments
+.venv/
 
 # Local configuration and credentials
 .env

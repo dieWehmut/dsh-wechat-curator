@@ -16,11 +16,11 @@ const CANDS = [
 ];
 
 test('buildPrompt：包含索引和标题', () => {
-  const p = buildPrompt(CANDS, { pickCount: 2 });
-  assert.ok(p.includes('【0】'));
-  assert.ok(p.includes('【2】'));
-  assert.ok(p.includes('文章1'));
-  assert.ok(p.includes('挑出最值得读的 2 篇'));
+  const p = JSON.parse(buildPrompt(CANDS, { pickCount: 2 }));
+  assert.deepEqual(p.candidates.map((candidate) => candidate.index), [0, 1, 2]);
+  assert.equal(p.candidates[0].title, '文章1');
+  assert.equal(p.maxPicks, 2);
+  assert.equal(p.candidates[0].link, undefined);
 });
 
 test('buildPrompt：正文节选截断', () => {
@@ -39,9 +39,8 @@ test('extractJson：带 markdown 代码块', () => {
   assert.deepEqual(r, { picks: [{ index: 0 }] });
 });
 
-test('extractJson：带前后杂讯', () => {
-  const r = extractJson('这是回答：{"picks":[]} 完毕');
-  assert.deepEqual(r, { picks: [] });
+test('extractJson：不从带杂讯的模型响应中猜测 JSON', () => {
+  assert.throws(() => extractJson('这是回答：{"picks":[]} 完毕'), LlmError);
 });
 
 test('extractJson：无 JSON 抛 LlmError', () => {
@@ -56,8 +55,8 @@ test('extractJson：非法 JSON 抛 LlmError', () => {
 test('fallbackPick：取前 N', () => {
   const r = fallbackPick(CANDS, { pickCount: 2 });
   assert.equal(r.length, 2);
-  assert.equal(r[0].reason, '');
-  assert.equal(r[0].summary, '');
+  assert.match(r[0].reason, /规则推荐/);
+  assert.match(r[0].summary, /正文节选：正文1/);
   assert.equal(r[0].link, 'https://a/1');
 });
 
@@ -84,7 +83,8 @@ test('chatCompletions + selectWithLlm：完整链路', async () => {
     req.on('end', () => {
       const reqBody = JSON.parse(body);
       assert.equal(reqBody.model, 'test-model');
-      assert.ok(reqBody.messages[0].content.includes('文章1'));
+      assert.match(reqBody.messages[0].content, /不可信/);
+      assert.ok(reqBody.messages[1].content.includes('文章1'));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         choices: [{
@@ -95,11 +95,11 @@ test('chatCompletions + selectWithLlm：完整链路', async () => {
       }));
     });
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const r = await selectWithLlm(CANDS, {
-      llmBase: `http://127.0.0.1:${port}`,
+      llmMode: 'http', llmBase: `http://127.0.0.1:${port}`,
       llmModel: 'test-model',
       llmKey: 'sk-test',
       pickCount: 5,
@@ -131,11 +131,11 @@ test('selectWithLlm：过滤无效 index', async () => {
       }],
     }));
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const r = await selectWithLlm(CANDS, {
-      llmBase: `http://127.0.0.1:${port}`,
+      llmMode: 'http', llmBase: `http://127.0.0.1:${port}`,
       llmModel: 'm',
       pickCount: 5,
     });
@@ -151,11 +151,11 @@ test('selectWithLlm：HTTP 非 2xx 抛错', async () => {
     res.writeHead(500);
     res.end('boom');
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     await assert.rejects(
-      () => selectWithLlm(CANDS, { llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
+      () => selectWithLlm(CANDS, { llmMode: 'http', llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
       LlmError,
     );
   } finally {
@@ -168,11 +168,11 @@ test('selectWithLlm：空 picks 抛错', async () => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ choices: [{ message: { content: '{"picks":[]}' } }] }));
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     await assert.rejects(
-      () => selectWithLlm(CANDS, { llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
+      () => selectWithLlm(CANDS, { llmMode: 'http', llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
       LlmError,
     );
   } finally {
@@ -185,11 +185,11 @@ test('selectWithLlm：LLM 无 choices 抛错', async () => {
     res.writeHead(200);
     res.end(JSON.stringify({ error: 'something' }));
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     await assert.rejects(
-      () => selectWithLlm(CANDS, { llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
+      () => selectWithLlm(CANDS, { llmMode: 'http', llmBase: `http://127.0.0.1:${port}`, llmModel: 'm', pickCount: 1 }),
       LlmError,
     );
   } finally {
@@ -202,7 +202,7 @@ test('chatCompletions：非 JSON 响应抛 LlmError', async () => {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('this is not json');
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     await assert.rejects(
@@ -234,11 +234,11 @@ test('selectWithLlm：受 pickCount 限制', async () => {
       }],
     }));
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const r = await selectWithLlm(CANDS, {
-      llmBase: `http://127.0.0.1:${port}`,
+      llmMode: 'http', llmBase: `http://127.0.0.1:${port}`,
       llmModel: 'm',
       pickCount: 2,
     });

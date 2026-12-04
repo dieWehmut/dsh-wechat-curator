@@ -101,7 +101,7 @@ test('httpGet：200 + 文本', async () => {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('hello');
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const r = await httpGet(`http://127.0.0.1:${port}/x`);
@@ -122,7 +122,7 @@ test('httpGet：跟随重定向', async () => {
       res.end('final');
     }
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const r = await httpGet(`http://127.0.0.1:${port}/start`);
@@ -137,11 +137,11 @@ test('httpGet：非法 URL 抛 FetchError', async () => {
   await assert.rejects(() => httpGet('not-a-url'), FetchError);
 });
 
-test('httpGet：连接失败抛 FetchError', async () => {
-  await assert.rejects(
-    () => httpGet('http://127.0.0.1:1/x', { timeoutMs: 500 }),
-    FetchError,
-  );
+test('httpGet：连接失败抛 FetchError', async (t) => {
+  const server = createServer((req) => req.socket.destroy());
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  await assert.rejects(() => httpGet(`http://127.0.0.1:${server.address().port}/x`, { timeoutMs: 500 }), FetchError);
 });
 
 test('fetchFeed：HTTP 非 200 抛 FetchError', async () => {
@@ -149,7 +149,7 @@ test('fetchFeed：HTTP 非 200 抛 FetchError', async () => {
     res.writeHead(404);
     res.end('not found');
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     await assert.rejects(
@@ -166,7 +166,7 @@ test('fetchFeed：成功路径', async () => {
     res.writeHead(200, { 'Content-Type': 'application/rss+xml' });
     res.end(SAMPLE_XML);
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const items = await fetchFeed({ name: '测试', id: 'feed-id' }, { rssBase: `http://127.0.0.1:${port}` });
@@ -189,7 +189,7 @@ test('fetchAll：单源失败不影响其他', async () => {
       res.end('boom');
     }
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   try {
     const errs = [];
@@ -200,6 +200,8 @@ test('fetchAll：单源失败不影响其他', async () => {
         onError: (feed, err) => errs.push({ feed, err }),
       },
     );
+    assert.equal(n, 2);
+    assert.deepEqual(r.sources.map(({ source, status }) => [source, status]), [['好', 'ok'], ['坏', 'failed']]);
     assert.equal(r.articles.length, 2);
     assert.equal(r.failures.length, 1);
     assert.equal(errs.length, 1);

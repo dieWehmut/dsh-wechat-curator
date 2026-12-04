@@ -14,8 +14,8 @@ for (const entry of manifest.files) {
   await cp(path.join(root, entry), path.join(output, entry), { recursive: true });
 }
 
-// Private authoring metadata is not useful in a distributable build.
-const { private: _private, scripts: _scripts, ...distributableManifest } = manifest;
+// The tarball is installable from a trusted local file, but not publishable.
+const { scripts: _scripts, devDependencies: _devDependencies, ...distributableManifest } = manifest;
 await writeFile(
   path.join(output, 'package.json'),
   `${JSON.stringify(distributableManifest, null, 2)}\n`,

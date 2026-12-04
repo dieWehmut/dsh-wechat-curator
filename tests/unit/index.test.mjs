@@ -22,7 +22,7 @@ function mkTmp() {
 
 test('run：dry-run + noLlm，不写状态', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const port = rss.address().port;
   const dir = mkTmp();
   const stateFile = join(dir, 'state.json');
@@ -61,8 +61,8 @@ test('run：dry-run + LLM 成功', async () => {
       choices: [{ message: { content: JSON.stringify({ picks: [{ index: 0, reason: 'r', summary: 's' }] }) } }],
     }));
   });
-  await new Promise((r) => rss.listen(0, r));
-  await new Promise((r) => llm.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+  await new Promise((r) => llm.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   try {
     const r = await run({
@@ -70,6 +70,7 @@ test('run：dry-run + LLM 成功', async () => {
       pickCount: 1,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
+        llmMode: 'http',
         llmBase: `http://127.0.0.1:${llm.address().port}`,
         llmModel: 'm',
         stateFile: join(dir, 's.json'),
@@ -91,8 +92,8 @@ test('run：dry-run + LLM 成功', async () => {
 test('run：LLM 失败时降级为标题模式（code=3）', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
   const llm = createServer((req, res) => { res.writeHead(500); res.end('boom'); });
-  await new Promise((r) => rss.listen(0, r));
-  await new Promise((r) => llm.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+  await new Promise((r) => llm.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   try {
     const r = await run({
@@ -100,6 +101,7 @@ test('run：LLM 失败时降级为标题模式（code=3）', async () => {
       pickCount: 2,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
+        llmMode: 'http',
         llmBase: `http://127.0.0.1:${llm.address().port}`,
         llmModel: 'm',
         stateFile: join(dir, 's.json'),
@@ -119,7 +121,7 @@ test('run：LLM 失败时降级为标题模式（code=3）', async () => {
 
 test('run：所有源失败返回 code=2', async () => {
   const rss = createServer((req, res) => { res.writeHead(500); res.end('boom'); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   try {
     const r = await run({
@@ -143,7 +145,7 @@ test('run：所有源失败返回 code=2', async () => {
 
 test('run：去重过滤已推送 link', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   const stateFile = join(dir, 's.json');
   const { writeFileSync } = await import('node:fs');
@@ -154,7 +156,7 @@ test('run：去重过滤已推送 link', async () => {
   }));
   try {
     const r = await run({
-      dryRun: true, noLlm: true, pickCount: 5,
+      dryRun: true, noLlm: true, send: true, pickCount: 5,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
         stateFile, feeds: [{ name: 'A', id: 'x' }],
@@ -172,7 +174,7 @@ test('run：去重过滤已推送 link', async () => {
 
 test('run：force 忽略去重', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   const stateFile = join(dir, 's.json');
   const { writeFileSync } = await import('node:fs');
@@ -200,7 +202,7 @@ test('run：force 忽略去重', async () => {
 
 test('run：全部已推送时返回 code=0 且 picked=0', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
-  await new Promise((r) => rss.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   const stateFile = join(dir, 's.json');
   const { writeFileSync } = await import('node:fs');
@@ -211,7 +213,7 @@ test('run：全部已推送时返回 code=0 且 picked=0', async () => {
   }));
   try {
     const r = await run({
-      dryRun: true, noLlm: true, pickCount: 5,
+      dryRun: true, noLlm: true, send: true, pickCount: 5,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
         stateFile, feeds: [{ name: 'A', id: 'x' }],
@@ -232,22 +234,22 @@ test('run：完整推送链路（含状态写入）', async () => {
   const onebot = createServer((req, res) => {
     res.writeHead(200);
     if (req.url === '/get_login_info') {
-      res.end(JSON.stringify({ status: 'ok', data: { user_id: 1 } }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
     } else {
       res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
     }
   });
-  await new Promise((r) => rss.listen(0, r));
-  await new Promise((r) => onebot.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+  await new Promise((r) => onebot.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   const stateFile = join(dir, 's.json');
   try {
     const r = await run({
-      noLlm: true, pickCount: 2,
+      noLlm: true, send: true, pickCount: 2,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
         onebotUrl: `http://127.0.0.1:${onebot.address().port}`,
-        groupId: 999,
+        sendEnabled: true, groupId: 999,
         stateFile, feeds: [{ name: 'A', id: 'x' }],
       },
       env: {},
@@ -270,21 +272,21 @@ test('run：推送失败返回 code=1', async () => {
   const onebot = createServer((req, res) => {
     res.writeHead(200);
     if (req.url === '/get_login_info') {
-      res.end(JSON.stringify({ status: 'ok', data: { user_id: 1 } }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
     } else {
       res.end(JSON.stringify({ status: 'failed', retcode: 1 }));
     }
   });
-  await new Promise((r) => rss.listen(0, r));
-  await new Promise((r) => onebot.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+  await new Promise((r) => onebot.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   try {
     const r = await run({
-      noLlm: true, pickCount: 1,
+      noLlm: true, send: true, pickCount: 1,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
         onebotUrl: `http://127.0.0.1:${onebot.address().port}`,
-        groupId: 999,
+        sendEnabled: true, groupId: 999,
         stateFile: join(dir, 's.json'),
         feeds: [{ name: 'A', id: 'x' }],
       },
@@ -308,55 +310,52 @@ test('run：配置错误返回 code=2', async () => {
   assert.equal(r.code, 2);
 });
 
-test('apply：ctx 无 on 时 no-op', () => {
-  assert.doesNotThrow(() => apply(null));
-  assert.doesNotThrow(() => apply({}));
+test('apply：不允许把凭证写入 Host 插件配置', () => {
+  assert.throws(() => apply({}, { llmKey: 'fixture-only' }), /专用环境变量/);
+  assert.throws(() => apply({}, { onebotToken: 'fixture-only' }), /专用环境变量/);
 });
 
-test('run：force=true 不写状态文件', async () => {
+test('run：force 发送成功仍写入去重状态', async () => {
   const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
   const onebot = createServer((req, res) => {
     res.writeHead(200);
     if (req.url === '/get_login_info') {
-      res.end(JSON.stringify({ status: 'ok', data: { user_id: 1 } }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
     } else {
       res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
     }
   });
-  await new Promise((r) => rss.listen(0, r));
-  await new Promise((r) => onebot.listen(0, r));
+  await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+  await new Promise((r) => onebot.listen(0, '127.0.0.1', r));
   const dir = mkTmp();
   const stateFile = join(dir, 's.json');
   try {
     const r = await run({
-      noLlm: true, force: true, pickCount: 2,
+      noLlm: true, force: true, send: true, pickCount: 2,
       config: {
         rssBase: `http://127.0.0.1:${rss.address().port}`,
         onebotUrl: `http://127.0.0.1:${onebot.address().port}`,
-        groupId: 999, stateFile, feeds: [{ name: 'A', id: 'x' }],
+        sendEnabled: true, groupId: 999, stateFile, feeds: [{ name: 'A', id: 'x' }],
       },
       env: {},
       logger: () => {},
     });
     assert.equal(r.code, 0);
     assert.equal(r.pushed, true);
-    assert.ok(!existsSync(stateFile), 'force 模式下不应写状态文件');
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).sent.length, 2);
   } finally {
     rss.close(); onebot.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('apply：注册 service 和事件', async () => {
-  let registered = null;
-  const handlers = {};
-  const ctx = {
-    on: (ev, fn) => { handlers[ev] = fn; },
-    set: (k, v) => { registered = { k, v }; },
-  };
-  apply(ctx, { pickCount: 3 });
-  assert.ok(registered);
-  assert.equal(registered.k, 'wechatDigest');
-  assert.equal(typeof registered.v.run, 'function');
-  assert.ok(handlers['wechat-digest/run']);
+test('run：请求发送但未启用时，在任何网络请求前拒绝', async () => {
+  const messages = [];
+  const result = await run({
+    send: true, env: {}, logger: (_level, text) => messages.push(text),
+    config: { rssBase: 'http://127.0.0.1:1' },
+  });
+  assert.equal(result.code, 2);
+  assert.equal(result.pushed, false);
+  assert.deepEqual(messages, ['发送请求被拒绝：未启用 OneBot 发送']);
 });

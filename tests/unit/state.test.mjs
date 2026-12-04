@@ -44,6 +44,7 @@ describe('state', () => {
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, JSON.stringify({ date: 1, sent: ['a', 1, null, 'b'], lastSentAt: false }));
     assert.deepEqual(readState(file), { date: '', sent: ['a', 'b'], lastSentAt: null });
+    assert.throws(() => readState(file, { strict: true }), StateError);
   });
 
   it('readState recovers from malformed JSON unless strict mode is enabled', () => {

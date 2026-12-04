@@ -1,7 +1,6 @@
-# DSH bundle patch template: insert the plugin without starting a scheduler.
-# Passing config here would override the core's own defaults; prefer environment
-# variables for deployment-specific feeds, endpoints and credentials.
+# Relative entry is anchored to this bundle, not resolved from a same-name registry package.
+# Installation registers a read-only preview tool; it starts no scheduler.
 - insert:
     - id: dsh-wechat-digest
-      name: 'dsh-wechat-digest'
+      name: './lib/index.mjs'
       config: {}
