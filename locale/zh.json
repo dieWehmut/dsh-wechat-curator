@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "微信公众号精选",
+    "description": "通过 wechat_digest_preview 工具整理微信公众号文章，默认只读预览；可由可信部署配置启用模型辅助摘要及 OneBot 投递。"
+  }
+}

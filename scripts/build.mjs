@@ -11,7 +11,9 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
 for (const entry of manifest.files) {
-  await cp(path.join(root, entry), path.join(output, entry), { recursive: true });
+  // npm expands files globs; Node's fs.cp treats them literally.
+  const source = entry.includes('*') ? path.dirname(entry) : entry;
+  await cp(path.join(root, source), path.join(output, source), { recursive: true });
 }
 
 // The tarball is installable from a trusted local file, but not publishable.

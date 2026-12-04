@@ -77,14 +77,16 @@ test('installed DSH loads the local bundle, validates settings, executes the rea
   }
   const mount = async (override = {}) => {
     const patches = loadOverlayPatches('wechat-host-test', patchPath);
-    assert.equal(patches[0].insert[0].name, pathToFileURL(join(bundle, 'lib/index.mjs')).href);
+    const entry = pathToFileURL(join(bundle, 'lib/index.mjs')).href;
+    patches[0].insert[0].name = entry;
     const config = {
       rssBase: local.url, onebotUrl: local.url, groupId: 10001, sendEnabled: true, stateFile,
       feeds: [{ name: '源一', id: 'one' }, { name: '源二', id: 'two' }],
       llmMode: 'host', llmProvider: provider, llmModel: 'local-model', pickCount: 1,
       httpTimeoutMs: 1000, llmTimeoutMs: 3000, ...override,
     };
-    patches.push({ id: 'dsh-wechat-digest', config });
+    // A direct overlay tests the entry without requiring package-name resolution.
+    patches.push({ id: 'dsh-wechat-digest', name: entry, config });
     const ctx = await boot('wechat-host-test', configFile, patches, async (ctx) => {
       await ctx.plugin(Prompt);
       await ctx.plugin(Tools);

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WeChat Digest",
+    "description": "Curates WeChat public-account articles through the wechat_digest_preview tool. Provides read-only previews by default, with optional model-assisted summaries and OneBot delivery controlled by trusted deployment settings."
+  }
+}

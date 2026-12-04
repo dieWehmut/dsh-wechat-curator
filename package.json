@@ -15,6 +15,7 @@
     "./publisher": "./lib/publisher.mjs",
     "./state": "./lib/state.mjs",
     "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
@@ -32,21 +33,20 @@
     "icon.svg",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "locale/*.json"
   ],
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || ^24.0.0",
     "dsh": ">=0.2.2-rc.5 <0.3.0"
   },
-  "dependencies": {
-    "@deepseek-ai/schemastery": "3.19.0",
-    "saxes": "6.0.0"
-  },
   "devDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
     "@eslint/js": "9.39.4",
     "c8": "12.0.0",
     "eslint": "9.39.4",
-    "globals": "16.5.0"
+    "globals": "16.5.0",
+    "saxes": "6.0.0"
   },
   "scripts": {
     "check": "node scripts/test.mjs check",

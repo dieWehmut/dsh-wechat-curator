@@ -1,6 +1,6 @@
-# Relative entry is anchored to this bundle, not resolved from a same-name registry package.
+# Resolve through the installed package name so bundle activation is host-visible.
 # Installation registers a read-only preview tool; it starts no scheduler.
 - insert:
     - id: dsh-wechat-digest
-      name: './lib/index.mjs'
+      name: dsh-wechat-digest
       config: {}

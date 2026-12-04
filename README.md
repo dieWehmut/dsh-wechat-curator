@@ -13,9 +13,9 @@
 
 ## DSH：本地加载与预览
 
-在可信本地检出中运行 `npm ci --ignore-scripts`，再把 [bundle 补丁](./cordis.patch.yml) 作为所需 DSH composition 的本地 overlay 加载；或者使用构建后经校验的本地 tarball。补丁中的 Host 入口相对于补丁所在目录解析，不从同名 npm 包取代码。Host `apply(ctx, config)` 加载时注册 `wechat_digest_preview`，不访问网络；模型调用该工具只传 `{}`，不能选择目标地址、切换模型、修改订阅或发送。
+在可信本地检出中运行 `npm ci --ignore-scripts` 后，可通过 `dsh plugin --profile <名称> add /absolute/path/to/dsh-wechat-digest` 将本包安装进所需 profile，或使用构建后经校验的本地 tarball 安装。[bundle 补丁](./cordis.patch.yml) 通过包名加载已安装的 Host 入口；它不适合作为检出目录中的独立 `--patch` overlay。Host `apply(ctx, config)` 加载时注册 `wechat_digest_preview`，不访问网络；模型调用该工具只传 `{}`，不能选择目标地址、切换模型、修改订阅或发送。
 
-可在单独的本地 overlay 中覆盖同一个插件 ID 的配置。以下是仅回环 RSS 的示例，`name` 用于分组，`id` 对应 `<rssBase>/<id>.xml`。在你选定的开发环境中，从检出目录加载示例配置：`dsh tui --patch ./cordis.patch.yml --patch ./wechat-local.yml`，第二份 overlay 内容如下：
+可在所需 profile 的独立本地 overlay 中覆盖同一个插件 ID 的配置。以下是仅回环 RSS 的示例，`name` 用于分组，`id` 对应 `<rssBase>/<id>.xml`。在你选定的开发环境中，从检出目录加载示例配置：`dsh tui --patch ./wechat-local.yml`，overlay 内容如下：
 
 ```yaml
 - id: dsh-wechat-digest
