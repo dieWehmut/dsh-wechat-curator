@@ -1,0 +1,17 @@
+node_modules/
+*.log
+.DS_Store
+
+# Generated files
+dist/
+coverage/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system metadata
+.idea/
+.vscode/
+Thumbs.db

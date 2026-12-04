@@ -1,0 +1,7 @@
+# DSH bundle patch template: insert the plugin without starting a scheduler.
+# Passing config here would override the core's own defaults; prefer environment
+# variables for deployment-specific feeds, endpoints and credentials.
+- insert:
+    - id: dsh-wechat-digest
+      name: 'dsh-wechat-digest'
+      config: {}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title description">
+  <title id="title">WeChat Digest</title>
+  <desc id="description">Selected article cards delivered as a digest</desc>
+  <defs>
+    <linearGradient id="wechat-digest-background" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#173c38"/>
+      <stop offset="1" stop-color="#0b2028"/>
+    </linearGradient>
+    <linearGradient id="wechat-digest-paper" x1="22" y1="13" x2="43" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9eee5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#wechat-digest-background)"/>
+  <path d="M20 18.5a4.5 4.5 0 0 1 4.5-4.5h21a4.5 4.5 0 0 1 4.5 4.5v28a4.5 4.5 0 0 1-4.5 4.5h-21a4.5 4.5 0 0 1-4.5-4.5z" fill="#5bba9b" opacity=".45"/>
+  <rect x="14" y="19" width="30" height="34" rx="4.5" fill="url(#wechat-digest-paper)"/>
+  <path d="M21 27h16M21 33h16M21 39h10" fill="none" stroke="#367a66" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="45" cy="43" r="11" fill="#f2c14e"/>
+  <path d="m39.5 43 3.6 3.7 7-8" fill="none" stroke="#173c38" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
