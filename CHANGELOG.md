@@ -2,6 +2,10 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.1] · 2026-12-05
+
+- fix: raise feed response limit to 4MiB for large public-account feeds like 量子位.
+
 ## [0.1.0] · 未发布
 
 - 添加 Wechat2RSS 多来源抓取、限长 RSS 2.0 解析、按链接去重及推荐理由、摘要。

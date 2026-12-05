@@ -1,6 +1,6 @@
 {
   "name": "dsh-wechat-digest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only WeChat public-account article curation with optional OneBot delivery for DeepSeek Harness.",
   "type": "module",
   "private": true,
