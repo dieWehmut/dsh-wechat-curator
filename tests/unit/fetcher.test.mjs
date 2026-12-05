@@ -94,6 +94,16 @@ test('parseFeed：空 XML 返回空数组', () => {
   assert.deepEqual(parseFeed('<rss></rss>', 'x'), []);
 });
 
+test('parseFeed：接受超过 1MiB 的大型 feed，仍有 4MiB 上限', () => {
+  const largeDescription = `<description><![CDATA[${'a'.repeat(2_300_000)}]]></description>`;
+  const xml = `<rss><channel><item><title>大 feed</title><link>https://example.com/large</link>${largeDescription}</item></channel></rss>`;
+  assert.ok(Buffer.byteLength(xml) > 1024 * 1024);
+  const [item] = parseFeed(xml, '测试号', { textSliceLen: 6000 });
+  assert.equal(item.title, '大 feed');
+  assert.equal(item.text.length, 6000);
+  assert.throws(() => parseFeed(xml.padEnd(4 * 1024 * 1024 + 1), '测试号'), /RSS 超出字节上限/);
+});
+
 // ── HTTP 集成（用本地 server）────────────────────────────────────
 
 test('httpGet：200 + 文本', async () => {
@@ -175,6 +185,19 @@ test('fetchFeed：成功路径', async () => {
   } finally {
     server.close();
   }
+});
+
+test('fetchFeed：HTTP Content-Length 大于 1MiB 的 feed 可正常抓取', async (t) => {
+  const xml = `<rss><channel><item><title>大 feed</title><link>https://example.com/large</link><description><![CDATA[${'a'.repeat(2_300_000)}]]></description></item></channel></rss>`;
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/rss+xml', 'Content-Length': Buffer.byteLength(xml) });
+    res.end(xml);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const items = await fetchFeed({ name: '大 feed', id: 'large' }, { rssBase: `http://127.0.0.1:${server.address().port}` });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, '大 feed');
 });
 
 test('fetchAll：单源失败不影响其他', async () => {

@@ -57,7 +57,7 @@ Host 导出的 [配置 schema](./lib/config.mjs) 对布尔值、数字、模式�
 
 只有受信任的 CLI `--send` 或 `run({ send: true })` 才能请求发送，还必须显式启用 `sendEnabled`，并配置目标群与 OneBot 地址。模型可见工具即便在启用发送的部署里也不能发送。OneBot 认证可选，仅使用 `WECHAT_ONEBOT_TOKEN`。合并转发使用纯文本段，文章里的 CQ 文本不会变成 @ 或图片。只有 OneBot 明确返回 action 不支持（HTTP 404/405 或 retcode 1404）才切换备用 action；状态不明时不会自动重试。生产 OneBot 实现未联测。
 
-RSS、HTTP 模型和 OneBot 基础地址须为 HTTPS，或字面量 `127.0.0.1` / `[::1]` 的 HTTP；不允许 URL 凭证、查询参数或片段。RSS 仅允许同源重定向，POST 不跟随重定向。RSS 按源限 1 MiB / 100 篇并拒绝 DTD；模型 HTTP / OneBot 响应分别限 128 KiB / 64 KiB。模型不能替换原文链接，也不会自动访问文章链接；RSS 与模型文字始终是数据而不是指令。
+RSS、HTTP 模型和 OneBot 基础地址须为 HTTPS，或字面量 `127.0.0.1` / `[::1]` 的 HTTP；不允许 URL 凭证、查询参数或片段。RSS 仅允许同源重定向，POST 不跟随重定向。RSS 按源限 4 MiB / 100 篇并拒绝 DTD；模型 HTTP / OneBot 响应分别限 128 KiB / 64 KiB。模型不能替换原文链接，也不会自动访问文章链接；RSS 与模型文字始终是数据而不是指令。
 
 同轮与同日按规范化原文链接去重（去掉 URL 片段、保留查询参数）；跨本地日历日重新统计。仅收到 OneBot 成功回执时写去重状态；`--force` 忽略当日历史，不取消同轮去重，也不会跳过发送成功后的记录。发送应由单个受信任进程串行运行。
 
