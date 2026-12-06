@@ -1,6 +1,6 @@
 {
   "name": "dsh-wechat-curator",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read-only WeChat public-account article curation with optional OneBot delivery for DeepSeek Harness.",
   "type": "module",
   "private": true,
@@ -42,12 +42,10 @@
     "dsh": ">=0.2.2-rc.5 <0.3.0"
   },
   "devDependencies": {
-    "@deepseek-ai/schemastery": "3.19.0",
     "@eslint/js": "9.39.4",
     "c8": "12.0.0",
     "eslint": "9.39.4",
-    "globals": "16.5.0",
-    "saxes": "6.0.0"
+    "globals": "16.5.0"
   },
   "scripts": {
     "check": "node scripts/test.mjs check",
@@ -86,5 +84,9 @@
     "dsh-digest-delivery": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
+    "saxes": "6.0.0"
   }
 }

@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] · 2026-12-06
+
+- fix: support the real shared PDF entry file URL and local absolute paths while preserving legacy text delivery.
+- fix: keep shared PDF failures as PUBLISH_ERROR, disable duplicate retries in the legacy transport, and record delivery only after success.
+- fix: ship @deepseek-ai/schemastery and saxes as runtime dependencies.
+
 ## [0.1.1] · 2026-12-05
 
 - fix: raise feed response limit to 4MiB for large public-account feeds like 量子位.
