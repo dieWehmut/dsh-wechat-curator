@@ -86,7 +86,7 @@ test('installed DSH loads the local bundle, validates settings, executes the rea
       httpTimeoutMs: 1000, llmTimeoutMs: 3000, ...override,
     };
     // A direct overlay tests the entry without requiring package-name resolution.
-    patches.push({ id: 'dsh-wechat-digest', name: entry, config });
+    patches.push({ id: 'dsh-wechat-curator', name: entry, config });
     const ctx = await boot('wechat-host-test', configFile, patches, async (ctx) => {
       await ctx.plugin(Prompt);
       await ctx.plugin(Tools);

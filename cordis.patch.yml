@@ -1,6 +1,6 @@
 # Resolve through the installed package name so bundle activation is host-visible.
 # Installation registers a read-only preview tool; it starts no scheduler.
 - insert:
-    - id: dsh-wechat-digest
-      name: dsh-wechat-digest
+    - id: dsh-wechat-curator
+      name: dsh-wechat-curator
       config: {}

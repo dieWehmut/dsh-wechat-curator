@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const expected = [
   'CHANGELOG.md', 'LICENSE', 'README.md', 'cordis.patch.yml', 'icon.svg', 'package.json',
   'lib/README.md', 'lib/config.mjs', 'lib/errors.mjs', 'lib/fetcher.mjs', 'lib/http.mjs', 'lib/index.mjs',
-  'lib/publisher.mjs', 'lib/selector.mjs', 'lib/state.mjs', 'lib/text.mjs',
+  'lib/pdf-delivery.mjs', 'lib/publisher.mjs', 'lib/selector.mjs', 'lib/state.mjs', 'lib/text.mjs',
   'locale/en.json', 'locale/zh.json',
 ].sort();
 for (const target of ['.', './dist']) {

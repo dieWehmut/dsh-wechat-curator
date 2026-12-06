@@ -27,6 +27,6 @@ jobs:
         run: npm pack ./dist --ignore-scripts --pack-destination "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
-          name: wechat-digest-local-bundle
-          path: ${{ runner.temp }}/dsh-wechat-digest-*.tgz
+          name: wechat-curator-local-bundle
+          path: ${{ runner.temp }}/dsh-wechat-curator-*.tgz
           if-no-files-found: error

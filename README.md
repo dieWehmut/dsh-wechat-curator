@@ -13,12 +13,12 @@
 
 ## DSH：本地加载与预览
 
-在可信本地检出中运行 `npm ci --ignore-scripts` 后，可通过 `dsh plugin --profile <名称> add /absolute/path/to/dsh-wechat-digest` 将本包安装进所需 profile，或使用构建后经校验的本地 tarball 安装。[bundle 补丁](./cordis.patch.yml) 通过包名加载已安装的 Host 入口；它不适合作为检出目录中的独立 `--patch` overlay。Host `apply(ctx, config)` 加载时注册 `wechat_digest_preview`，不访问网络；模型调用该工具只传 `{}`，不能选择目标地址、切换模型、修改订阅或发送。
+在可信本地检出中运行 `npm ci --ignore-scripts` 后，可通过 `dsh plugin --profile <名称> add /absolute/path/to/dsh-wechat-curator` 将本包安装进所需 profile，或使用构建后经校验的本地 tarball 安装。[bundle 补丁](./cordis.patch.yml) 通过包名加载已安装的 Host 入口；它不适合作为检出目录中的独立 `--patch` overlay。Host `apply(ctx, config)` 加载时注册 `wechat_digest_preview`，不访问网络；模型调用该工具只传 `{}`，不能选择目标地址、切换模型、修改订阅或发送。
 
 可在所需 profile 的独立本地 overlay 中覆盖同一个插件 ID 的配置。以下是仅回环 RSS 的示例，`name` 用于分组，`id` 对应 `<rssBase>/<id>.xml`。在你选定的开发环境中，从检出目录加载示例配置：`dsh tui --patch ./wechat-local.yml`，overlay 内容如下：
 
 ```yaml
-- id: dsh-wechat-digest
+- id: dsh-wechat-curator
   config:
     rssBase: http://127.0.0.1:8765/feed
     feeds:
@@ -53,13 +53,20 @@ Host 导出的 [配置 schema](./lib/config.mjs) 对布尔值、数字、模式�
 | `llmMode`, `llmProvider`, `llmModel`, `llmBase` | `WECHAT_LLM_MODE`, `WECHAT_LLM_PROVIDER`, `WECHAT_LLM_MODEL`, `WECHAT_LLM_BASE_URL` | 详见模型路径，不内置账户、模型 ID 或地址。 |
 | `sendEnabled`, `onebotUrl`, `groupId` | `WECHAT_SEND_ENABLED`, `WECHAT_ONEBOT_URL`, `WECHAT_GROUP_ID` | 默认 `false`、无地址、无群号。 |
 | `nodeName`, `nodeCharLimit` | `WECHAT_NODE_NAME`, `WECHAT_NODE_CHAR_LIMIT` | 公众号精选、1800 字符；每节点限制为 100–3000。 |
-| `stateFile` | `WECHAT_STATE` | `~/.local/state/dsh-wechat-digest/state.json`；可设其他绝对路径。 |
+| `stateFile` | `WECHAT_STATE` | `~/.local/state/dsh-wechat-digest/state.json`；保留旧路径，不迁移已有发送状态；可设其他绝对路径。 |
+| `delivery.mode` | `WECHAT_DELIVERY_MODE` | `text`（默认，原合并转发行为）或 `pdf`。PDF 需可选安装 `dsh-digest-delivery`，可用 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指定受信任模块。 |
 
 只有受信任的 CLI `--send` 或 `run({ send: true })` 才能请求发送，还必须显式启用 `sendEnabled`，并配置目标群与 OneBot 地址。模型可见工具即便在启用发送的部署里也不能发送。OneBot 认证可选，仅使用 `WECHAT_ONEBOT_TOKEN`。合并转发使用纯文本段，文章里的 CQ 文本不会变成 @ 或图片。只有 OneBot 明确返回 action 不支持（HTTP 404/405 或 retcode 1404）才切换备用 action；状态不明时不会自动重试。生产 OneBot 实现未联测。
 
 RSS、HTTP 模型和 OneBot 基础地址须为 HTTPS，或字面量 `127.0.0.1` / `[::1]` 的 HTTP；不允许 URL 凭证、查询参数或片段。RSS 仅允许同源重定向，POST 不跟随重定向。RSS 按源限 4 MiB / 100 篇并拒绝 DTD；模型 HTTP / OneBot 响应分别限 128 KiB / 64 KiB。模型不能替换原文链接，也不会自动访问文章链接；RSS 与模型文字始终是数据而不是指令。
 
 同轮与同日按规范化原文链接去重（去掉 URL 片段、保留查询参数）；跨本地日历日重新统计。仅收到 OneBot 成功回执时写去重状态；`--force` 忽略当日历史，不取消同轮去重，也不会跳过发送成功后的记录。发送应由单个受信任进程串行运行。
+
+## 投递格式
+
+`delivery.mode` 支持 `text`（默认）和 `pdf`，也可用 `WECHAT_DELIVERY_MODE` 设置；显式配置优先于环境变量。默认文本仍使用原有合并转发，不需要额外运行依赖；共享包不会修改本包的 Feed 抓取、筛选或配置行为。
+
+PDF 模式需要安装与部署兼容的 `dsh-digest-delivery@^0.1.0`，由共享包使用 `pdfkit` 渲染并通过 OneBot `upload_group_file` 上传。其 `pdfkit` 是共享包的运行依赖，安装包本身不内嵌该依赖。`delivery.filename` 可选填 `.pdf` 文件名，`delivery.fontPath` 可选填中文字体路径。模块解析失败时，可用受信任的 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指向共享包入口；请勿在不受信任的配置中设置它。私聊账号不能替代 `groupId`。只有 OneBot 明确确认投递成功才写去重状态，失败不自动重试。
 
 ## 独立 CLI
 
@@ -84,6 +91,9 @@ npm run pack:check        # 比对源目录和 dist 的 npm pack 白名单
 
 # 可选：使用本机已经安装的准确版本，只创建临时 DSH Home 和回环模拟服务
 WECHAT_TEST_DSH_MANIFEST=/absolute/path/to/@deepseek-ai/dsh/package.json npm run test:host
+
+# 可选：使用已安装的跨仓 dsh-digest-delivery 入口；只调用回环模拟 OneBot
+WECHAT_TEST_DELIVERY_MODULE=file:///absolute/path/to/dsh-digest-delivery/src/index.js npm run test:unit
 ```
 
 [CI](./.github/workflows/ci.yml) 在 Node.js 20、22、24 上运行 mock 测试与覆盖率门槛；另检查 lint、构建和打包白名单。[手动产物工作流](./.github/workflows/release.yml) 只验证并上传 Actions tarball，不创建 Git 标签、GitHub Release 或 npm 发布。测试不连接生产 RSS、模型或 OneBot。

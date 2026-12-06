@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你对 `dsh-wechat-digest` 的关注。参与本项目请遵守[行为准则](./CODE_OF_CONDUCT.md)。
+感谢你对 `dsh-wechat-curator` 的关注。参与本项目请遵守[行为准则](./CODE_OF_CONDUCT.md)。
 
 ## 本地验证
 

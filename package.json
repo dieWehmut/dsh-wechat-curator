@@ -1,5 +1,5 @@
 {
-  "name": "dsh-wechat-digest",
+  "name": "dsh-wechat-curator",
   "version": "0.1.1",
   "description": "Read-only WeChat public-account article curation with optional OneBot delivery for DeepSeek Harness.",
   "type": "module",
@@ -26,6 +26,7 @@
     "lib/http.mjs",
     "lib/index.mjs",
     "lib/publisher.mjs",
+    "lib/pdf-delivery.mjs",
     "lib/selector.mjs",
     "lib/state.mjs",
     "lib/text.mjs",
@@ -71,11 +72,19 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dieWehmut/dsh-wechat-digest.git"
+    "url": "https://github.com/dieWehmut/dsh-wechat-curator.git"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "dsh-digest-delivery": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "dsh-digest-delivery": {
+      "optional": true
     }
   }
 }
