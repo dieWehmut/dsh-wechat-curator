@@ -136,7 +136,7 @@ test('publish：send_group_forward_msg 一次成功', async () => {
         res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
       } else if (req.url === '/send_group_forward_msg') {
         res.writeHead(200);
-        res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
+        res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { message_id: 1 } }));
       }
     });
   });
@@ -169,7 +169,7 @@ test('publish：send_group_forward_msg 失败时兜底 send_forward_msg', async 
     } else if (req.url === '/send_group_forward_msg') {
       res.end(JSON.stringify({ status: 'failed', retcode: 1404 }));
     } else if (req.url === '/send_forward_msg') {
-      res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { message_id: 1 } }));
     }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

@@ -7,6 +7,8 @@
 - fix: support the real shared PDF entry file URL and local absolute paths while preserving legacy text delivery.
 - fix: keep shared PDF failures as PUBLISH_ERROR, disable duplicate retries in the legacy transport, and record delivery only after success.
 - fix: ship @deepseek-ai/schemastery and saxes as runtime dependencies.
+- fix: reject PDF delivery without a non-empty OneBot token (`WECHAT_ONEBOT_TOKEN`) before any upload, reporting `details.reason` `MISSING_ONEBOT_TOKEN`.
+- fix: only treat a OneBot receipt as confirmed when `status` is `ok`, `retcode` is the safe integer `0` and `data` is present and non-null; unconfirmed receipts no longer write deduplication state.
 
 ## [0.1.1] · 2026-12-05
 

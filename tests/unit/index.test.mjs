@@ -236,7 +236,7 @@ test('run：完整推送链路（含状态写入）', async () => {
     if (req.url === '/get_login_info') {
       res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
     } else {
-      res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { message_id: 1 } }));
     }
   });
   await new Promise((r) => rss.listen(0, '127.0.0.1', r));
@@ -322,7 +322,7 @@ test('run：force 发送成功仍写入去重状态', async () => {
     if (req.url === '/get_login_info') {
       res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
     } else {
-      res.end(JSON.stringify({ status: 'ok', retcode: 0 }));
+      res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { message_id: 1 } }));
     }
   });
   await new Promise((r) => rss.listen(0, '127.0.0.1', r));
@@ -358,4 +358,47 @@ test('run：请求发送但未启用时，在任何网络请求前拒绝', async
   assert.equal(result.code, 2);
   assert.equal(result.pushed, false);
   assert.deepEqual(messages, ['发送请求被拒绝：未启用 OneBot 发送']);
+});
+
+test('run：未确认回执（data 为 null / 缺失 / async）不写去重状态', async () => {
+  const payloads = [
+    { status: 'ok', retcode: 0, data: null },
+    { status: 'ok', retcode: 0 },
+    { status: 'async', retcode: 0, data: { message_id: 1 } },
+  ];
+  for (const payload of payloads) {
+    const rss = createServer((req, res) => { res.writeHead(200); res.end(SAMPLE_XML); });
+    const onebot = createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      if (req.url === '/get_login_info') {
+        res.end(JSON.stringify({ status: 'ok', retcode: 0, data: { user_id: 1 } }));
+      } else {
+        res.end(JSON.stringify(payload));
+      }
+    });
+    await new Promise((r) => rss.listen(0, '127.0.0.1', r));
+    await new Promise((r) => onebot.listen(0, '127.0.0.1', r));
+    const dir = mkTmp();
+    const stateFile = join(dir, 's.json');
+    try {
+      const r = await run({
+        noLlm: true, send: true, pickCount: 1,
+        config: {
+          rssBase: `http://127.0.0.1:${rss.address().port}`,
+          onebotUrl: `http://127.0.0.1:${onebot.address().port}`,
+          sendEnabled: true, groupId: 999,
+          stateFile, feeds: [{ name: 'A', id: 'x' }],
+        },
+        env: {},
+        logger: () => {},
+      });
+      const label = JSON.stringify(payload);
+      assert.equal(r.code, 1, label);
+      assert.equal(r.pushed, false, label);
+      assert.equal(existsSync(stateFile), false, label);
+    } finally {
+      rss.close(); onebot.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 });

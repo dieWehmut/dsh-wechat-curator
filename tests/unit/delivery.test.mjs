@@ -89,6 +89,7 @@ test('shared package contract renders PDF content before upload without a second
   try {
     await publishPdf([ARTICLE], config({
       onebotUrl: url,
+      onebotToken: 'fixture-token',
       env: { DSH_DIGEST_DELIVERY_MODULE: SHARED_MODULE },
     }));
     const pdf = Buffer.from(calls[0].file, 'base64').toString('utf8');
@@ -171,7 +172,7 @@ test('PDF success marks articles sent and retains private account rejection sema
     const uploaded = Buffer.from(calls[1].body.file, 'base64').toString('utf8');
     assert.ok(uploaded.includes('标题'));
     assert.ok(uploaded.includes('https://example.org/article'));
-    if (REAL_SHARED_MODULE) await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, groupId: undefined, userId: 456, env: { DSH_DIGEST_DELIVERY_MODULE: REAL_SHARED_MODULE } })), (error) => {
+    if (REAL_SHARED_MODULE) await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, groupId: undefined, userId: 456, onebotToken: 'fixture-token', env: { DSH_DIGEST_DELIVERY_MODULE: REAL_SHARED_MODULE } })), (error) => {
       assert.equal(error.code, 'PUBLISH_ERROR');
       assert.match(error.cause?.message, /groupId/);
       return true;
@@ -180,17 +181,49 @@ test('PDF success marks articles sent and retains private account rejection sema
 });
 
 const RSS = `<?xml version="1.0"?><rss><channel><item><title>标题</title><link>https://example.org/article</link><pubDate>2026-12-05T08:00:00Z</pubDate><description>真实摘要</description></item></channel></rss>`;
-async function runPdf({ onebotUrl, stateFile, env }) {
+async function runPdf({ onebotUrl, stateFile, env, onebotToken = 'fixture-token' }) {
   await writeFile(stateFile, JSON.stringify({ date: '2026-12-05', sent: ['https://example.org/previous'], lastSentAt: '2026-12-05T01:00:00.000Z' }));
   const { server, url } = await listen((_req, res) => { res.writeHead(200, { 'content-type': 'application/rss+xml' }); res.end(RSS); });
   try {
     return await run({
       send: true, noLlm: true, date: '2026-12-05',
       config: {
-        rssBase: url, stateFile, sendEnabled: true, groupId: 123, onebotUrl,
+        rssBase: url, stateFile, sendEnabled: true, groupId: 123, onebotUrl, onebotToken,
         feeds: [{ name: '机器之心', id: '51e92aad2728acdd1fda7314be32b16639353001' }],
         delivery: { mode: 'pdf' },
       }, env, logger: () => {},
     });
   } finally { server.close(); }
 }
+
+test('PDF delivery rejects an empty OneBot token before any upload', async () => {
+  const calls = [];
+  const { server, url } = await listen(async (req, res) => { await receive(req); calls.push(req.url); ok(res, { user_id: 456 }); });
+  try {
+    await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, onebotToken: '', env: { DSH_DIGEST_DELIVERY_MODULE: SHARED_MODULE } })), (error) => {
+      assert.ok(error instanceof PublishError);
+      assert.equal(error.details?.reason, 'MISSING_ONEBOT_TOKEN');
+      assert.equal(error.details?.field, 'onebotToken');
+      assert.equal(error.details?.env, 'WECHAT_ONEBOT_TOKEN');
+      assert.match(error.message, /WECHAT_ONEBOT_TOKEN/);
+      return true;
+    });
+    assert.deepEqual(calls, []);
+  } finally { server.close(); }
+});
+
+test('PDF run without a token returns code 1 and keeps deduplication state', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'curator-pdf-no-token-'));
+  const stateFile = join(dir, 'state.json');
+  const previous = { date: '2026-12-05', sent: ['https://example.org/previous'], lastSentAt: '2026-12-05T01:00:00.000Z' };
+  await writeFile(stateFile, JSON.stringify(previous));
+  const calls = [];
+  const { server, url } = await listen(async (req, res) => { await receive(req); calls.push(req.url); ok(res, { user_id: 456 }); });
+  try {
+    const result = await runPdf({ onebotUrl: url, stateFile, onebotToken: '', env: { DSH_DIGEST_DELIVERY_MODULE: SHARED_MODULE } });
+    assert.equal(result.code, 1);
+    assert.equal(result.pushed, false);
+    assert.deepEqual(JSON.parse(await readFile(stateFile, 'utf8')), previous);
+    assert.deepEqual(calls, ['/get_login_info']);
+  } finally { server.close(); }
+});

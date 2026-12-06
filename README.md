@@ -56,17 +56,17 @@ Host 导出的 [配置 schema](./lib/config.mjs) 对布尔值、数字、模式�
 | `stateFile` | `WECHAT_STATE` | `~/.local/state/dsh-wechat-digest/state.json`；保留旧路径，不迁移已有发送状态；可设其他绝对路径。 |
 | `delivery.mode` | `WECHAT_DELIVERY_MODE` | `text`（默认，原合并转发行为）或 `pdf`。PDF 需可选安装 `dsh-digest-delivery`，可用 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指定受信任模块。 |
 
-只有受信任的 CLI `--send` 或 `run({ send: true })` 才能请求发送，还必须显式启用 `sendEnabled`，并配置目标群与 OneBot 地址。模型可见工具即便在启用发送的部署里也不能发送。OneBot 认证可选，仅使用 `WECHAT_ONEBOT_TOKEN`。合并转发使用纯文本段，文章里的 CQ 文本不会变成 @ 或图片。只有 OneBot 明确返回 action 不支持（HTTP 404/405 或 retcode 1404）才切换备用 action；状态不明时不会自动重试。生产 OneBot 实现未联测。
+只有受信任的 CLI `--send` 或 `run({ send: true })` 才能请求发送，还必须显式启用 `sendEnabled`，并配置目标群与 OneBot 地址。模型可见工具即便在启用发送的部署里也不能发送。OneBot 认证仅使用 `WECHAT_ONEBOT_TOKEN`：文本模式可留空，PDF 模式必须提供非空令牌。合并转发使用纯文本段，文章里的 CQ 文本不会变成 @ 或图片。只有 OneBot 明确返回 action 不支持（HTTP 404/405 或 retcode 1404）才切换备用 action；状态不明时不会自动重试。生产 OneBot 实现未联测。
 
 RSS、HTTP 模型和 OneBot 基础地址须为 HTTPS，或字面量 `127.0.0.1` / `[::1]` 的 HTTP；不允许 URL 凭证、查询参数或片段。RSS 仅允许同源重定向，POST 不跟随重定向。RSS 按源限 4 MiB / 100 篇并拒绝 DTD；模型 HTTP / OneBot 响应分别限 128 KiB / 64 KiB。模型不能替换原文链接，也不会自动访问文章链接；RSS 与模型文字始终是数据而不是指令。
 
-同轮与同日按规范化原文链接去重（去掉 URL 片段、保留查询参数）；跨本地日历日重新统计。仅收到 OneBot 成功回执时写去重状态；`--force` 忽略当日历史，不取消同轮去重，也不会跳过发送成功后的记录。发送应由单个受信任进程串行运行。
+同轮与同日按规范化原文链接去重（去掉 URL 片段、保留查询参数）；跨本地日历日重新统计。仅收到 OneBot 成功回执（`status` 为 `ok`、`retcode` 为整数 `0`，且 `data` 存在且非 `null`）时写去重状态；`data` 缺失、为 `null` 或回执为 `async` 都视为未确认，不写状态、不自动重试；`--force` 忽略当日历史，不取消同轮去重，也不会跳过发送成功后的记录。发送应由单个受信任进程串行运行。
 
 ## 投递格式
 
 `delivery.mode` 支持 `text`（默认）和 `pdf`，也可用 `WECHAT_DELIVERY_MODE` 设置；显式配置优先于环境变量。默认文本仍使用原有合并转发，不需要额外运行依赖；共享包不会修改本包的 Feed 抓取、筛选或配置行为。
 
-PDF 模式需要安装与部署兼容的 `dsh-digest-delivery@^0.1.0`，由共享包使用 `pdfkit` 渲染并通过 OneBot `upload_group_file` 上传。其 `pdfkit` 是共享包的运行依赖，安装包本身不内嵌该依赖。`delivery.filename` 可选填 `.pdf` 文件名，`delivery.fontPath` 可选填中文字体路径。模块解析失败时，可用受信任的 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指向共享包入口；请勿在不受信任的配置中设置它。私聊账号不能替代 `groupId`。只有 OneBot 明确确认投递成功才写去重状态，失败不自动重试。
+PDF 模式需要安装与部署兼容的 `dsh-digest-delivery@^0.1.0`，由共享包使用 `pdfkit` 渲染并通过 OneBot `upload_group_file` 上传。其 `pdfkit` 是共享包的运行依赖，安装包本身不内嵌该依赖。`delivery.filename` 可选填 `.pdf` 文件名，`delivery.fontPath` 可选填中文字体路径。模块解析失败时，可用受信任的 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指向共享包入口；请勿在不受信任的配置中设置它。私聊账号不能替代 `groupId`。PDF 模式还需要非空的 OneBot 访问令牌（`WECHAT_ONEBOT_TOKEN`）；缺少或为空时在任何上传前以 `PUBLISH_ERROR` 拒绝，`details.reason` 为 `MISSING_ONEBOT_TOKEN`。只有 OneBot 明确确认投递成功（回执必须含非 `null` 的 `data`）才写去重状态，失败不自动重试。
 
 ## 独立 CLI
 
@@ -94,6 +94,8 @@ WECHAT_TEST_DSH_MANIFEST=/absolute/path/to/@deepseek-ai/dsh/package.json npm run
 
 # 可选：使用已安装的跨仓 dsh-digest-delivery 入口；只调用回环模拟 OneBot
 WECHAT_TEST_DELIVERY_MODULE=file:///absolute/path/to/dsh-digest-delivery/src/index.js npm run test:unit
+# 路径含非 ASCII 字符时，file:// URL 须做 percent-encoding，或直接给本地绝对路径
+WECHAT_TEST_DELIVERY_MODULE=/absolute/path/to/dsh-digest-delivery/src/index.js npm run test:unit
 ```
 
 [CI](./.github/workflows/ci.yml) 在 Node.js 20、22、24 上运行 mock 测试与覆盖率门槛；另检查 lint、构建和打包白名单。[手动产物工作流](./.github/workflows/release.yml) 只验证并上传 Actions tarball，不创建 Git 标签、GitHub Release 或 npm 发布。测试不连接生产 RSS、模型或 OneBot。
