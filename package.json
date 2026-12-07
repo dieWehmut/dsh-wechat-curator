@@ -78,7 +78,7 @@
     }
   },
   "peerDependencies": {
-    "dsh-digest-delivery": "^0.1.0"
+    "dsh-digest-delivery": "^0.2.0"
   },
   "peerDependenciesMeta": {
     "dsh-digest-delivery": {
