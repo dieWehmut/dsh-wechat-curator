@@ -66,7 +66,7 @@ RSS、HTTP 模型和 OneBot 基础地址须为 HTTPS，或字面量 `127.0.0.1` 
 
 `delivery.mode` 支持 `text`（默认）和 `pdf`，也可用 `WECHAT_DELIVERY_MODE` 设置；显式配置优先于环境变量。默认文本仍使用原有合并转发，不需要额外运行依赖；共享包不会修改本包的 Feed 抓取、筛选或配置行为。
 
-PDF 模式需要安装与部署兼容的 `dsh-digest-delivery@^0.2.0`，由共享包使用 `pdfkit` 渲染并通过 OneBot `upload_group_file` 上传。其 `pdfkit` 是共享包的运行依赖，安装包本身不内嵌该依赖。`delivery.filename` 可选填 `.pdf` 文件名，`delivery.fontPath` 可选填中文字体路径。模块解析失败时，可用受信任的 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指向共享包入口；请勿在不受信任的配置中设置它。私聊账号不能替代 `groupId`。PDF 模式还需要非空的 OneBot 访问令牌（`WECHAT_ONEBOT_TOKEN`）；缺少或为空时在任何上传前以 `PUBLISH_ERROR` 拒绝，`details.reason` 为 `MISSING_ONEBOT_TOKEN`。只有 OneBot 明确确认投递成功（回执必须含非 `null` 的 `data`）才写去重状态，失败不自动重试。
+PDF 模式需要显式安装兼容的 `dsh-digest-delivery@^0.2.0`，并检查共享包确实落盘且可导入；该可选 peer 当前不在 npm 公共 registry，本次使用经审计的 GitHub Release tarball。共享包使用 `pdfkit` 渲染并通过 OneBot `upload_group_file` 上传。其 `pdfkit` 是共享包的运行依赖，安装包本身不内嵌该依赖。`delivery.filename` 可选填 `.pdf` 文件名，`delivery.fontPath` 可选填中文字体路径。模块解析失败时，可用受信任的 `DSH_DIGEST_DELIVERY_MODULE=file:///...` 指向共享包入口；请勿在不受信任的配置中设置它。私聊账号不能替代 `groupId`。PDF 模式还需要非空的 OneBot 访问令牌（`WECHAT_ONEBOT_TOKEN`）；缺少或为空时在任何上传前以 `PUBLISH_ERROR` 拒绝，`details.reason` 为 `MISSING_ONEBOT_TOKEN`。只有 OneBot 明确确认投递成功（回执必须含非 `null` 的 `data`）才写去重状态，失败不自动重试。
 
 ## 独立 CLI
 

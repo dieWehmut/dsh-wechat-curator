@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] · 2026-12-08
+
+- fix: require the shared `dsh-digest-delivery@^0.2.0` peer so joint installation with the other digest plugins does not leave PDF delivery without its runtime module.
+- fix: normalize trusted Unicode `file:` module URLs through `fileURLToPath()` / `pathToFileURL()` while rejecting credentials, ports, query strings, fragments, controls and encoded path separators. Keep the module local and explicitly configured.
+- test: exercise the real shared PDF entry from a Unicode path and keep the existing group-only target contract explicit.
+
 ## [0.1.2] · 2026-12-06
 
 - fix: support the real shared PDF entry file URL and local absolute paths while preserving legacy text delivery.

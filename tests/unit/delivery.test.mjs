@@ -81,6 +81,19 @@ test('real shared PDF contains all required fields and uploads group file', { sk
   assert.ok(pdf.length > 500);
 });
 
+test('PDF module override accepts raw and encoded Unicode local file URLs', async () => {
+  const encoded = SHARED_MODULE;
+  const calls = [];
+  const { server, url } = await listen(async (req, res) => { await receive(req); calls.push(req.url); ok(res, { file_id: 'file-1' }); });
+  try {
+    for (const specifier of [decodeURI(encoded), encoded]) {
+      const result = await publishPdf([ARTICLE], config({ onebotUrl: url, onebotToken: 'fixture-token', env: { DSH_DIGEST_DELIVERY_MODULE: specifier } }));
+      assert.equal(result.status, 200);
+    }
+    assert.deepEqual(calls, ['/upload_group_file', '/upload_group_file']);
+  } finally { server.close(); }
+});
+
 test('shared package contract renders PDF content before upload without a second upload', async () => {
   const calls = [];
   const { server, url } = await listen(async (req, res) => {
@@ -108,9 +121,27 @@ test('missing shared package fails clearly and does not upload', async () => {
 });
 
 test('PDF transport rejects unsafe module overrides before OneBot login', async () => {
-  const { server, url } = await listen(async (req, res) => { await receive(req); ok(res, { user_id: 456 }); });
+  const calls = [];
+  const { server, url } = await listen(async (req, res) => { await receive(req); calls.push(req.url); ok(res, { user_id: 456 }); });
   try {
-    await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, env: { DSH_DIGEST_DELIVERY_MODULE: 'http://example.org/not-allowed' } })), /DSH_DIGEST_DELIVERY_MODULE/);
+    const invalid = [
+      'http://example.org/not-allowed',
+      'file://example.org/not-allowed',
+      'file://user@localhost/not-allowed',
+      'file:///tmp/module.mjs?query=1',
+      'file:///tmp/module.mjs#fragment',
+      'file:///tmp/%00module.mjs',
+      'file:///tmp/%E0%A4%A',
+      'file:///tmp/module\n.mjs',
+    ];
+    for (const specifier of invalid) {
+      await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, env: { DSH_DIGEST_DELIVERY_MODULE: specifier } })), (error) => {
+        assert.ok(error instanceof PublishError);
+        assert.match(error.message, /DSH_DIGEST_DELIVERY_MODULE/);
+        return true;
+      });
+    }
+    assert.deepEqual(calls, []);
   } finally { server.close(); }
 });
 
@@ -154,7 +185,7 @@ test('PDF module load failures return code 1 without writing deduplication state
   assert.deepEqual(JSON.parse(await readFile(stateFile, 'utf8')), previous);
 });
 
-test('PDF success marks articles sent and retains private account rejection semantics', async () => {
+test('PDF success marks articles sent and rejects an invalid group before upload', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'curator-pdf-success-'));
   const stateFile = join(dir, 'state.json');
   const calls = [];
@@ -172,11 +203,18 @@ test('PDF success marks articles sent and retains private account rejection sema
     const uploaded = Buffer.from(calls[1].body.file, 'base64').toString('utf8');
     assert.ok(uploaded.includes('标题'));
     assert.ok(uploaded.includes('https://example.org/article'));
-    if (REAL_SHARED_MODULE) await assert.rejects(publishPdf([ARTICLE], config({ onebotUrl: url, groupId: undefined, userId: 456, onebotToken: 'fixture-token', env: { DSH_DIGEST_DELIVERY_MODULE: REAL_SHARED_MODULE } })), (error) => {
-      assert.equal(error.code, 'PUBLISH_ERROR');
-      assert.match(error.cause?.message, /groupId/);
-      return true;
-    });
+    if (REAL_SHARED_MODULE) {
+      const previous = await readFile(stateFile, 'utf8');
+      await assert.rejects(publish([ARTICLE], config({ onebotUrl: url, groupId: undefined, userId: 456, onebotToken: 'fixture-token', env: { DSH_DIGEST_DELIVERY_MODULE: REAL_SHARED_MODULE } })), (error) => {
+        assert.ok(error instanceof PublishError);
+        assert.equal(error.code, 'PUBLISH_ERROR');
+        assert.equal(error.message, 'OneBot 群号无效');
+        assert.equal(error.cause, undefined);
+        return true;
+      });
+      assert.deepEqual(calls.map((call) => call.url), ['/get_login_info', '/upload_group_file']);
+      assert.equal(await readFile(stateFile, 'utf8'), previous);
+    }
   } finally { server.close(); }
 });
 
